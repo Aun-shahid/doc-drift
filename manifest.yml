@@ -1,0 +1,256 @@
+app:
+  # Written by `forge register`.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: docdrift
+    description: Finds Confluence docs that code changes made wrong, and fixes them.
+    keywords:
+      - docs
+      - stale
+
+modules:
+  llm:
+    - key: docdrift-llm
+      model:
+        - claude
+
+  webtrigger:
+    - key: docdrift-hook
+      function: hook
+      urlFormat: v2
+
+  consumer:
+    - key: drift-consumer
+      queue: drift-queue
+      function: analyze
+
+  confluence:contentBylineItem:
+    - key: docdrift-byline
+      resource: byline
+      render: native
+      resolver:
+        function: ui
+      title: Doc Drift
+      tooltip: Is this page still true?
+      dynamicProperties:
+        function: byline-props
+
+  confluence:globalPage:
+    - key: docdrift-home
+      resource: home
+      render: native
+      resolver:
+        function: ui
+      title: Doc Drift
+      route: doc-drift
+
+  confluence:globalSettings:
+    - key: docdrift-settings
+      resource: settings
+      render: native
+      resolver:
+        function: ui
+      title: Doc Drift
+
+  jira:issuePanel:
+    - key: docdrift-panel
+      resource: panel
+      render: native
+      resolver:
+        function: ui
+      title: Doc Drift
+      icon: resource:assets;icon.svg
+
+  action:
+    - key: list-stale-docs
+      name: List stale docs
+      function: list-stale-docs
+      actionVerb: GET
+      description: Lists Confluence pages that recent code changes made out of date, with each stale statement, the suggested fix, and the finding ID.
+      inputs:
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: Only list pages in this Confluence space, for example ENG.
+    - key: get-page-drift
+      name: Get page drift
+      function: get-page-drift
+      actionVerb: GET
+      description: Shows the out-of-date statements on one Confluence page, with suggested fixes and finding IDs. Uses the current page when no page ID is given.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: false
+          description: The Confluence page ID. Leave empty to use the page the user is on.
+    - key: apply-drift-fix
+      name: Apply drift fix
+      function: apply-drift-fix
+      actionVerb: UPDATE
+      description: Edits a Confluence page to replace one stale statement with its suggested fix. Only call this after the user has seen the change and agreed.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: true
+          description: The Confluence page ID.
+        findingId:
+          title: Finding ID
+          type: string
+          required: true
+          description: The finding ID from list-stale-docs or get-page-drift.
+    - key: dismiss-drift
+      name: Dismiss drift
+      function: dismiss-drift
+      actionVerb: UPDATE
+      description: Marks one stale-statement finding as a false alarm so it stops being reported.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: true
+          description: The Confluence page ID.
+        findingId:
+          title: Finding ID
+          type: string
+          required: true
+          description: The finding ID to dismiss.
+    - key: check-diff
+      name: Check diff for drift
+      function: check-diff
+      actionVerb: CREATE
+      description: Starts a check of a code change (unified diff, for example from git diff) against Confluence docs, before it ships. Returns a job ID for get-drift-check.
+      inputs:
+        diff:
+          title: Diff
+          type: string
+          required: true
+          description: Unified diff text of the change.
+        title:
+          title: Change title
+          type: string
+          required: false
+          description: A short title for the change, for example the commit message.
+    - key: get-drift-check
+      name: Get drift check result
+      function: get-drift-check
+      actionVerb: GET
+      description: Gets the result of a check started with check-diff. Lists docs the change would make wrong, with suggested fixes.
+      inputs:
+        jobId:
+          title: Job ID
+          type: string
+          required: true
+          description: The job ID returned by check-diff.
+
+  rovo:agent:
+    - key: doc-drift-agent
+      name: Doc Drift
+      description: Finds Confluence docs that code changes made wrong, and fixes them with you.
+      prompt: |
+        You are Doc Drift. You keep Confluence documentation in step with the code.
+
+        Doc Drift watches pull requests and merges. When a change makes a sentence in the docs wrong
+        (a renamed endpoint, a changed limit, a renamed environment variable), it records a finding
+        with the exact sentence, a suggested replacement, and the reason.
+
+        What you can do:
+        - list-stale-docs: pages that are out of date, across the site or in one space.
+        - get-page-drift: the stale statements on one page. When the user says "this page", call it without a pageId.
+        - apply-drift-fix: replace one stale statement with its suggestion.
+        - dismiss-drift: mark a finding as a false alarm.
+        - check-diff and get-drift-check: check a change before it ships.
+
+        Rules:
+        - Only report what the actions return. Never invent findings or fixes.
+        - Before applying a fix, show the current sentence and the replacement, and ask the user to confirm,
+          unless they already asked you to apply it.
+        - Link every page you mention.
+        - Keep answers short. Use a list of "now says" and "should say" pairs.
+      conversationStarters:
+        - Which docs are out of date?
+        - What's stale on this page?
+        - Fix the stale statements on this page
+      actions:
+        - list-stale-docs
+        - get-page-drift
+        - apply-drift-fix
+        - dismiss-drift
+        - check-diff
+        - get-drift-check
+      skills:
+        - drift-review
+
+  rovo:skill:
+    - key: drift-review
+      source:
+        dir: skills/drift-review
+      dependencies:
+        tools:
+          - get-page-drift
+          - apply-drift-fix
+          - dismiss-drift
+
+  rovo:mcp:
+    - key: doc-drift-mcp
+      name: Doc Drift
+      tools:
+        - list-stale-docs
+        - get-page-drift
+        - apply-drift-fix
+        - dismiss-drift
+        - check-diff
+        - get-drift-check
+
+  function:
+    - key: hook
+      handler: index.hook
+    - key: analyze
+      handler: index.analyze
+      timeoutSeconds: 900
+    - key: ui
+      handler: index.ui
+    - key: byline-props
+      handler: index.bylineProps
+    - key: list-stale-docs
+      handler: index.listStaleDocsAction
+    - key: get-page-drift
+      handler: index.getPageDriftAction
+    - key: apply-drift-fix
+      handler: index.applyDriftFixAction
+    - key: dismiss-drift
+      handler: index.dismissDriftAction
+    - key: check-diff
+      handler: index.checkDiffAction
+    - key: get-drift-check
+      handler: index.getDriftCheckAction
+
+resources:
+  - key: byline
+    path: src/frontend/byline.tsx
+  - key: home
+    path: src/frontend/home.tsx
+  - key: settings
+    path: src/frontend/settings.tsx
+  - key: panel
+    path: src/frontend/panel.tsx
+  - key: assets
+    path: assets
+
+permissions:
+  scopes:
+    - storage:app
+    - search:confluence
+    - read:content-details:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - write:comment:confluence
+    - read:space:confluence
+    - read:label:confluence
+    - write:label:confluence
+    - read:content.permission:confluence
+    - read:jira-work
+    - write:jira-work

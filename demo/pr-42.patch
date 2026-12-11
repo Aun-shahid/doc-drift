@@ -1,0 +1,65 @@
+diff --git a/src/server.js b/src/server.js
+index 4f1c2a1..9b7e3d0 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,16 +1,16 @@
+ const express = require('express');
+ const { rateLimit } = require('./rate-limit');
+-const { createCharge, refundCharge } = require('./charges');
++const { createPayment, refundPayment } = require('./payments');
+
+ const PORT = process.env.PORT || 3000;
+-const RATE_LIMIT_PER_MIN = 100;
+-const apiKey = process.env.PAYMENTS_API_KEY;
++const RATE_LIMIT_PER_MIN = 60;
++const apiKey = process.env.ACME_PAYMENTS_KEY;
+
+ const app = express();
+ app.use(express.json());
+ app.use(rateLimit({ perMinute: RATE_LIMIT_PER_MIN }));
+
+-app.post('/v1/charges', auth(apiKey), createCharge);
+-app.post('/v1/charges/:id/refund', auth(apiKey), refundCharge);
++app.post('/v2/payments', auth(apiKey), createPayment);
++app.post('/v2/payments/:id/refunds', auth(apiKey), refundPayment);
+
+ app.listen(PORT, () => console.log(`payments listening on ${PORT}`));
+diff --git a/src/charges.js b/src/payments.js
+similarity index 71%
+rename from src/charges.js
+rename to src/payments.js
+index 1a2b3c4..5d6e7f8 100644
+--- a/src/charges.js
++++ b/src/payments.js
+@@ -1,12 +1,13 @@
+-async function createCharge(req, res) {
+-  const { amount, currency } = req.body; // amount in dollars, e.g. 12.50
+-  const charge = await gateway.charge(Math.round(amount * 100), currency);
+-  res.status(201).json(charge);
++async function createPayment(req, res) {
++  const { amount_cents, currency } = req.body; // integer cents, e.g. 1250
++  if (!Number.isInteger(amount_cents)) return res.status(400).json({ error: 'amount_cents must be an integer' });
++  const payment = await gateway.charge(amount_cents, currency);
++  res.status(201).json(payment);
+ }
+
+-async function refundCharge(req, res) {
+-  const refund = await gateway.refund(req.params.id);
++async function refundPayment(req, res) {
++  const refund = await gateway.refund(req.params.id, req.body.amount_cents);
+   res.json(refund);
+ }
+
+-module.exports = { createCharge, refundCharge };
++module.exports = { createPayment, refundPayment };
+diff --git a/package.json b/package.json
+index 0a1b2c3..3d4e5f6 100644
+--- a/package.json
++++ b/package.json
+@@ -5,5 +5,5 @@
+   "scripts": {
+     "start": "node src/server.js",
+-    "migrate": "node scripts/migrate.js --dry-run"
++    "migrate": "node scripts/migrate.js --plan"
+   }
+ }

@@ -1,0 +1,18 @@
+name: Doc Drift
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  doc-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Aun-shahid/doc-drift/github-action@main
+        with:
+          url: ${{ secrets.DOC_DRIFT_URL }}
+          secret: ${{ secrets.DOC_DRIFT_SECRET }}

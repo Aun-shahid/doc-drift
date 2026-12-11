@@ -1,0 +1,79 @@
+import api, { route } from '@forge/api';
+import type { PageResult } from '../core/report';
+
+export interface IssueDriftSummary {
+  change: { title: string; url?: string };
+  pages: Array<{ pageId: string; title: string; url: string; findings: number }>;
+  updatedAt: string;
+}
+
+const PROPERTY_KEY = 'doc-drift';
+
+async function jira(path: ReturnType<typeof route>, init: { method?: string; body?: unknown } = {}) {
+  return api.asApp().requestJira(path, {
+    method: init.method ?? 'GET',
+    headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+  });
+}
+
+/** Keeps only keys that exist. Fails soft when the app is not installed in Jira. */
+export async function existingIssueKeys(keys: string[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const key of keys.slice(0, 5)) {
+    try {
+      const res = await jira(route`/rest/api/3/issue/${key}?fields=summary`);
+      if (res.ok) out.push(key);
+    } catch {
+      // Jira not installed on this site, or no access: skip.
+    }
+  }
+  return out;
+}
+
+function adfText(text: string, href?: string) {
+  return href ? { type: 'text', text, marks: [{ type: 'link', attrs: { href } }] } : { type: 'text', text };
+}
+
+/** Comment on the issue listing the pages its change made stale. */
+export async function commentOnIssue(key: string, pages: PageResult[], change: { title: string; url?: string }): Promise<void> {
+  const total = pages.reduce((n, p) => n + p.findings.length, 0);
+  const body = {
+    type: 'doc',
+    version: 1,
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          adfText(`Doc Drift: ${total} statement(s) in ${pages.length} Confluence page(s) went out of date with `),
+          adfText(change.title, change.url),
+          adfText('.'),
+        ],
+      },
+      {
+        type: 'bulletList',
+        content: pages.map((p) => ({
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [adfText(p.title, p.url), adfText(` (${p.findings.length} to fix)`)] }],
+        })),
+      },
+    ],
+  };
+  const res = await jira(route`/rest/api/3/issue/${key}/comment`, { method: 'POST', body: { body } });
+  if (!res.ok) throw new Error(`Commenting on ${key} failed: ${res.status}`);
+}
+
+export async function getIssueDrift(key: string): Promise<IssueDriftSummary[]> {
+  const res = await jira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Reading ${key} drift failed: ${res.status}`);
+  const data = (await res.json()) as { value?: { changes?: IssueDriftSummary[] } };
+  return data.value?.changes ?? [];
+}
+
+/** Records the drift on the issue so the Jira panel can show it. Newest first, last 10 changes. */
+export async function recordIssueDrift(key: string, summary: IssueDriftSummary): Promise<void> {
+  const changes = [summary, ...(await getIssueDrift(key)).filter((c) => c.change.url !== summary.change.url)].slice(0, 10);
+  const res = await jira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, { method: 'PUT', body: { changes } });
+  if (!res.ok) throw new Error(`Saving ${key} drift failed: ${res.status}`);
+}

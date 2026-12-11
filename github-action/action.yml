@@ -1,0 +1,27 @@
+name: Doc Drift
+description: Finds Confluence pages that a code change makes stale and comments the fixes on the pull request.
+branding:
+  icon: book-open
+  color: blue
+inputs:
+  url:
+    description: Your Doc Drift web trigger URL (from the Doc Drift settings page in Confluence).
+    required: true
+  secret:
+    description: The Doc Drift shared secret. Store it as a repository secret.
+    required: true
+  github-token:
+    description: Token used to read the diff and post the PR comment.
+    default: ${{ github.token }}
+  fail-on-drift:
+    description: Set to "true" to fail the check when stale docs are found, so it can block merging.
+    default: "false"
+  timeout-seconds:
+    description: How long to wait for the analysis.
+    default: "600"
+outputs:
+  findings:
+    description: Number of stale statements found.
+runs:
+  using: node24
+  main: doc-drift.mjs
