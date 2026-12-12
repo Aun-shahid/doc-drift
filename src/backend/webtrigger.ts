@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { extractIssueKeys } from '../core/diff';
 import { asApp, getDriftState, getPage, listSpaces } from './confluence';
 import { storageToText } from '../core/confluence-text';
-import { createIssue, getIssueDrift, listProjects } from './jira';
+import { clearIssueDrift, createIssue, getIssueDrift, listProjects } from './jira';
 import { seedDemoPages } from './demo';
 import { applyFix, enqueueCheck } from './pipeline';
 import { getJob, getWebhookSecret, type ChangeMeta } from './store';
@@ -38,6 +38,7 @@ const OPERATOR_ACTIONS: Record<string, (body: Record<string, unknown>) => Promis
   'jira-projects': () => listProjects(),
   'jira-issue': (b) => createIssue(required(b, 'projectKey', 20), required(b, 'summary', 250), str(b.description, 2000) ?? ''),
   'jira-drift': (b) => getIssueDrift(required(b, 'issueKey', 30)),
+  'jira-reset': (b) => clearIssueDrift(required(b, 'issueKey', 30)),
   'page-drift': async (b) => (await getDriftState(asApp(), required(b, 'pageId', 30))).state,
   job: async (b) => (await getJob(required(b, 'jobId', 64))) ?? null,
   'apply-fix': (b) => applyFix(asApp(), required(b, 'pageId', 30), required(b, 'findingId', 30), 'operator'),

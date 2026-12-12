@@ -86,6 +86,22 @@ export async function getIssueDrift(key: string): Promise<IssueDriftSummary[]> {
   return data.value?.changes ?? [];
 }
 
+/** Removes Doc Drift's comments and drift record from an issue. Used to reset the demo issue. */
+export async function clearIssueDrift(key: string): Promise<{ deletedComments: number }> {
+  const res = await jira(route`/rest/api/3/issue/${key}/comment?maxResults=100&expand=renderedBody`);
+  if (!res.ok) throw new Error(`Listing ${key} comments failed: ${res.status}`);
+  const data = (await res.json()) as { comments: Array<{ id: string; renderedBody?: string }> };
+  let deletedComments = 0;
+  for (const c of data.comments) {
+    if (!c.renderedBody?.includes('Doc Drift:')) continue;
+    const del = await jira(route`/rest/api/3/issue/${key}/comment/${c.id}`, { method: 'DELETE' });
+    if (del.ok) deletedComments++;
+  }
+  const prop = await jira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, { method: 'DELETE' });
+  if (!prop.ok && prop.status !== 404) throw new Error(`Clearing ${key} drift failed: ${prop.status}`);
+  return { deletedComments };
+}
+
 /** Records the drift on the issue so the Jira panel can show it. Newest first, last 10 changes. */
 export async function recordIssueDrift(key: string, summary: IssueDriftSummary): Promise<void> {
   const changes = [summary, ...(await getIssueDrift(key)).filter((c) => c.change.url !== summary.change.url)].slice(0, 10);

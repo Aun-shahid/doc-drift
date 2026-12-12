@@ -79,14 +79,21 @@ async function describeChange(token) {
       accept: 'application/vnd.github.v3.diff',
     });
     const head = event.head_commit ?? {};
-    const firstLine = (head.message ?? '').split('\n')[0];
+    const lines = (head.message ?? '').split('\n').map((l) => l.trim());
+    const firstLine = lines[0] ?? '';
+    // Merge commits ("Merge pull request #1 from ...") carry the PR title on a later line.
+    // Squash merges end with "(#1)". Either way, name and link the pull request.
+    const merge = /^Merge pull request #(\d+)/.exec(firstLine);
+    const squash = /\(#(\d+)\)$/.exec(firstLine);
+    const prNumber = merge?.[1] ?? squash?.[1];
+    const prTitle = merge ? lines.slice(1).find(Boolean) ?? firstLine : firstLine.replace(/\s*\(#\d+\)$/, '');
     return {
       event: 'push',
       // A push to the default branch means the change has shipped.
       merged: event.ref === `refs/heads/${event.repository?.default_branch}`,
       repo,
-      title: `${event.after.slice(0, 7)} ${firstLine}`.trim(),
-      url: event.compare || `${server}/${repo}/commit/${event.after}`,
+      title: prNumber ? `#${prNumber} ${prTitle}` : `${event.after.slice(0, 7)} ${firstLine}`.trim(),
+      url: prNumber ? `${server}/${repo}/pull/${prNumber}` : event.compare || `${server}/${repo}/commit/${event.after}`,
       ref: event.ref.replace('refs/heads/', ''),
       sha: event.after,
       text: (event.commits ?? []).map((c) => c.message).join('\n'),
