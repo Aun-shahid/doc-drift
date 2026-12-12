@@ -53,7 +53,9 @@ claude mcp add --transport http doc-drift https://mcp.atlassian.com/forge/<app-i
 
 ## Try the demo
 
-[demo/acme-payments](demo/acme-payments) is a tiny payments service. [demo/pr-42.patch](demo/pr-42.patch) is PR #42 (PAY-42). It renames `/v1/charges` to `/v2/payments`, switches amounts to cents, renames `PAYMENTS_API_KEY`, lowers the rate limit from 100 to 60 a minute, and renames `--dry-run` to `--plan`.
+A live PR checked by Doc Drift: https://github.com/Aun-shahid/acme-payments-demo/pull/1
+
+[demo/acme-payments](demo/acme-payments) is that tiny payments service, and [demo/pr-42.patch](demo/pr-42.patch) is the change. It renames `/v1/charges` to `/v2/payments`, switches amounts to cents, renames `PAYMENTS_API_KEY`, lowers the rate limit from 100 to 60 a minute, and renames `--dry-run` to `--plan`.
 
 The sample Confluence pages (created from **Try it**) include a changelog that mentions `/v1/charges` as history. Doc Drift leaves it alone: history is not drift.
 
