@@ -1,7 +1,7 @@
 ---
 name: drift-review
 description: Walk a user through the out-of-date statements on a Confluence page and fix them one by one. Use when someone asks what is stale on a page, or asks to fix or clean up a page's docs.
-allowed-tools: get-page-drift, apply-drift-fix, dismiss-drift
+allowed-tools: get-page-drift apply-drift-fix dismiss-drift
 ---
 
 # Reviewing doc drift on a page

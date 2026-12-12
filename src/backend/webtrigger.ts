@@ -1,9 +1,11 @@
 import type { WebTriggerRequest, WebTriggerResponse } from '@forge/api';
 import { timingSafeEqual } from 'node:crypto';
 import { extractIssueKeys } from '../core/diff';
-import { asApp, listSpaces } from './confluence';
+import { asApp, getDriftState, getPage, listSpaces } from './confluence';
+import { storageToText } from '../core/confluence-text';
+import { createIssue, getIssueDrift, listProjects } from './jira';
 import { seedDemoPages } from './demo';
-import { enqueueCheck } from './pipeline';
+import { applyFix, enqueueCheck } from './pipeline';
 import { getJob, getWebhookSecret, type ChangeMeta } from './store';
 
 function json(statusCode: number, body: unknown): WebTriggerResponse {
@@ -22,6 +24,28 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 const str = (v: unknown, max = 500): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+
+function required(body: Record<string, unknown>, name: string, max = 200): string {
+  const v = str(body[name], max);
+  if (!v) throw new Error(`"${name}" is required.`);
+  return v;
+}
+
+/** Setup and inspection for the app's operator, used to run and verify demos without a browser. */
+const OPERATOR_ACTIONS: Record<string, (body: Record<string, unknown>) => Promise<unknown>> = {
+  spaces: () => listSpaces(asApp()),
+  seed: (b) => seedDemoPages(asApp(), required(b, 'spaceKey', 50), b.reset === true),
+  'jira-projects': () => listProjects(),
+  'jira-issue': (b) => createIssue(required(b, 'projectKey', 20), required(b, 'summary', 250), str(b.description, 2000) ?? ''),
+  'jira-drift': (b) => getIssueDrift(required(b, 'issueKey', 30)),
+  'page-drift': async (b) => (await getDriftState(asApp(), required(b, 'pageId', 30))).state,
+  job: async (b) => (await getJob(required(b, 'jobId', 64))) ?? null,
+  'apply-fix': (b) => applyFix(asApp(), required(b, 'pageId', 30), required(b, 'findingId', 30), 'operator'),
+  page: async (b) => {
+    const page = await getPage(asApp(), required(b, 'pageId', 30));
+    return { title: page.title, version: page.version, text: storageToText(page.storage) };
+  },
+};
 
 /**
  * Called by the GitHub Action.
@@ -53,13 +77,10 @@ export async function handleWebTrigger(req: WebTriggerRequest): Promise<WebTrigg
     return json(200, { status: job.status, progress: job.progress, findings: job.findings, comment: job.comment, error: job.error });
   }
 
-  if (body.action === 'spaces' || body.action === 'seed') {
+  if (typeof body.action === 'string' && Object.hasOwn(OPERATOR_ACTIONS, body.action)) {
     if (!isOperator) return json(403, { error: 'Operator secret required.' });
     try {
-      if (body.action === 'spaces') return json(200, await listSpaces(asApp()));
-      const spaceKey = str(body.spaceKey, 50);
-      if (!spaceKey) return json(400, { error: '"spaceKey" is required.' });
-      return json(200, await seedDemoPages(asApp(), spaceKey, body.reset === true));
+      return json(200, await OPERATOR_ACTIONS[body.action](body));
     } catch (err) {
       return json(500, { error: (err as Error).message });
     }

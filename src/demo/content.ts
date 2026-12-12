@@ -48,8 +48,8 @@ export const DEMO_PAGES: DemoPage[] = [
 ];
 
 export const DEMO_CHANGE = {
-  title: 'PAY-42 Move charges API to v2 payments',
-  url: 'https://github.com/acme/payments/pull/42',
+  title: '#1 Move charges API to v2 payments',
+  url: 'https://github.com/Aun-shahid/acme-payments-demo/pull/1',
 };
 
 /** The diff of the sample PR. Same change as demo/acme-payments. */

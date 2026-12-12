@@ -17,6 +17,21 @@ async function jira(path: ReturnType<typeof route>, init: { method?: string; bod
   });
 }
 
+export async function listProjects(): Promise<Array<{ key: string; name: string; type: string }>> {
+  const res = await jira(route`/rest/api/3/project/search?maxResults=50`);
+  if (!res.ok) throw new Error(`Listing projects failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const data = (await res.json()) as { values: Array<{ key: string; name: string; projectTypeKey: string }> };
+  return data.values.map((p) => ({ key: p.key, name: p.name, type: p.projectTypeKey }));
+}
+
+export async function createIssue(projectKey: string, summary: string, description: string): Promise<{ key: string }> {
+  const fields: Record<string, unknown> = { project: { key: projectKey }, summary, issuetype: { name: 'Task' } };
+  if (description) fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: description }] }] };
+  const res = await jira(route`/rest/api/3/issue`, { method: 'POST', body: { fields } });
+  if (!res.ok) throw new Error(`Creating issue failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  return { key: ((await res.json()) as { key: string }).key };
+}
+
 /** Keeps only keys that exist. Fails soft when the app is not installed in Jira. */
 export async function existingIssueKeys(keys: string[]): Promise<string[]> {
   const out: string[] = [];
