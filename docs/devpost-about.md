@@ -1,10 +1,10 @@
 ## Inspiration
 
-I'm an AI engineer on a team of about eight people. We ship fast: most days someone merges a big pull request, and more and more of that code is written with AI coding tools. The code keeps up with that pace. Our docs don't.
+I work as an AI engineer on a team of about 8 people. We move really fast, and there's a big PR going in almost every day. Keeping our Confluence docs up to date with all of that is honestly really hard. Someone changes an endpoint or renames an env var, the PR gets reviewed and merged, and nobody goes back to fix the docs. Then a few weeks later someone new follows the docs and they're just wrong.
 
-Docs go stale one pull request at a time. Someone renames an endpoint or lowers a rate limit, the review passes, and the Confluence page keeps saying the old thing. Nobody notices until a new teammate follows it, or a customer does. Going back through the docs after every big PR isn't realistic at our speed, so in practice it doesn't happen.
+Nobody on the team has time to go through every page after every PR, especially now that a lot of our code is written with AI tools and things change even faster. But the PR already shows exactly what changed, so I figured something should be able to check that against the docs automatically.
 
-The information needed to catch this already exists at review time: the diff says exactly what changed. Nothing connected it to the docs. I built Doc Drift for my own team, and for any team that ships at this pace.
+So I built Doc Drift for us. My team actually needs it, and I'm pretty sure any team working at this speed has the same problem.
 
 ## What it does
 
@@ -39,9 +39,9 @@ The information needed to catch this already exists at review time: the diff say
 
 ## What I learned
 
-The hard part of AI review isn't finding problems, it's earning trust. Anchoring every finding to an exact quote, and showing the old and new text side by side, turned the output into something a reviewer can accept in seconds.
+The biggest thing I learned is that people won't trust an AI reviewer unless they can check its work quickly. That's why every finding quotes the exact sentence from the page and shows the fix right next to it, so you can tell in a few seconds if it's right.
 
-On the Forge side, I learned to split slow AI work from fast requests with a queue, and to keep shared state on the Confluence page itself so every surface (byline, Jira, Rovo, MCP) agrees.
+I also learned a lot about Forge, like running the slow AI part in a queue so requests don't time out, and storing the findings on the Confluence page itself so Confluence, Jira, Rovo and MCP all show the same thing.
 
 ## What's next
 
