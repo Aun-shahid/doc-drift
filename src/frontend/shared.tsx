@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Inline, Link, Lozenge, Stack, Text, xcss } from '@forge/react';
+import { Box, Link, Lozenge, Stack, Text, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 /** Calls a resolver. The bridge only wraps results in {body, metadata} when metadata is requested, which we never do. */
@@ -33,14 +33,18 @@ export function FindingCard({ finding, actions }: { finding: FindingView; action
   return (
     <Box xcss={cardStyle}>
       <Stack space="space.100">
-        <Inline space="space.100" alignBlock="start">
-          <Lozenge appearance="removed">Now says</Lozenge>
+        <Stack space="space.050">
+          <Box>
+            <Lozenge appearance="removed">Now says</Lozenge>
+          </Box>
           <Text>{finding.quote}</Text>
-        </Inline>
-        <Inline space="space.100" alignBlock="start">
-          <Lozenge appearance="success">Should say</Lozenge>
+        </Stack>
+        <Stack space="space.050">
+          <Box>
+            <Lozenge appearance="success">Should say</Lozenge>
+          </Box>
           <Text>{finding.suggestion}</Text>
-        </Inline>
+        </Stack>
         <Text>
           {finding.problem}
           {finding.change ? ' From ' : ''}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, ButtonGroup, Heading, LoadingButton, SectionMessage, Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, LoadingButton, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { call, errorMessage, FindingCard, type FindingView } from './shared';
 
 interface View {
@@ -68,14 +68,14 @@ const App = () => {
               key={f.id}
               finding={f}
               actions={
-                <ButtonGroup>
+                <Inline space="space.100" alignBlock="center">
                   <LoadingButton appearance="primary" isLoading={busy === `applyFix:${f.id}`} isDisabled={Boolean(busy)} onClick={() => act('applyFix', f.id)}>
                     Apply fix
                   </LoadingButton>
                   <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => act('dismiss', f.id)}>
                     Dismiss
                   </Button>
-                </ButtonGroup>
+                </Inline>
               }
             />
           ))}
