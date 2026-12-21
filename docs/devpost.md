@@ -25,7 +25,7 @@ atlassian-forge, forge-ui-kit, forge-llm, confluence, jira, rovo, mcp, claude, t
 
 - https://github.com/Aun-shahid/doc-drift
 - https://github.com/Aun-shahid/acme-payments-demo/pull/1 (a real PR checked by Doc Drift, then merged)
-- Installation link from the developer console (Distribution page)
+- https://github.com/Aun-shahid/doc-drift#install (the full installation link is too long for Devpost's 255-character limit, so it lives in the README)
 
 ## Image gallery
 
