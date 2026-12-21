@@ -1,0 +1,84 @@
+1
+00:00:00,400 --> 00:00:04,430
+This is Doc Drift. It keeps your Confluence docs true to your code.
+
+2
+00:00:05,730 --> 00:00:09,430
+Here's our Payments API guide. Today, it's correct.
+
+3
+00:00:10,630 --> 00:00:16,530
+It names the API key variable, the charges endpoint, and a limit of a hundred requests a minute.
+
+4
+00:00:17,630 --> 00:00:20,580
+Watch what happens to it when one pull request merges.
+
+5
+00:00:22,960 --> 00:00:31,700
+This pull request moves payments to version two. The endpoint changes, amounts become cents, the key gets a new name, and the rate limit drops to sixty.
+
+6
+00:00:34,360 --> 00:00:38,990
+Code review would pass it. But Doc Drift already checked it against Confluence.
+
+7
+00:00:39,360 --> 00:00:47,540
+Eleven sentences in two pages will be wrong once this merges. For each one, you see what the page says now, what it should say, and why.
+
+8
+00:00:49,360 --> 00:00:53,370
+It also left the changelog alone. Old history isn't drift.
+
+9
+00:00:55,860 --> 00:00:57,730
+So let's merge it.
+
+10
+00:01:05,860 --> 00:01:08,620
+Merged. Now Doc Drift takes it from here.
+
+11
+00:01:11,960 --> 00:01:18,700
+The merge runs the GitHub Action, and Doc Drift flags the pages it made wrong. The badge shows up right on the page.
+
+12
+00:01:19,960 --> 00:01:22,480
+Every stale sentence, with the fix ready.
+
+13
+00:01:22,960 --> 00:01:28,100
+One click on Apply fix, and the page is updated. Page history keeps the old version.
+
+14
+00:01:31,460 --> 00:01:33,330
+Same for the endpoint.
+
+15
+00:01:41,160 --> 00:01:45,100
+Reload, and the page is right again. Five fixes to go.
+
+16
+00:01:50,790 --> 00:01:58,520
+Over in Jira, the issue behind the change shows which docs it touched and how many fixes are left. Doc Drift comments on the issue too.
+
+17
+00:02:02,820 --> 00:02:06,130
+And the Doc Drift page lists every stale doc on the site.
+
+18
+00:02:10,490 --> 00:02:14,520
+There's a Rovo agent as well. Pick Doc Drift, and just ask.
+
+19
+00:02:23,490 --> 00:02:25,360
+Which docs are out of date?
+
+20
+00:02:32,720 --> 00:02:43,450
+It works from the same findings, and it can apply or dismiss fixes right in the chat. The same tools are on MCP, so a coding agent can check a diff before you even open a pull request.
+
+21
+00:02:48,620 --> 00:02:52,700
+Doc Drift. Docs that stay true, one pull request at a time.
+
