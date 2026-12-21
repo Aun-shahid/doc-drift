@@ -5,11 +5,11 @@
 
 ## Tagline
 
-Every pull request, checked against your Confluence docs. Know which sentences your change makes wrong, and fix them in one click.
+AI writes code faster than anyone can keep the docs up to date. Doc Drift checks every pull request against your Confluence pages and lets you fix each outdated sentence in one click.
 
 ## Inspiration
 
-On our team, docs go stale one pull request at a time. Someone renames an endpoint or lowers a rate limit, the code review passes, and the Confluence page keeps saying the old thing for months. Nobody notices until a new hire follows it, or a customer does. The information to catch this exists at review time: the diff says exactly what changed. Nothing connects it to the docs.
+On our team, docs go stale one pull request at a time. Someone renames an endpoint or lowers a rate limit, the code review passes, and the Confluence page keeps saying the old thing for months. Nobody notices until a new hire follows it, or a customer does. Now that AI coding agents write a lot of our code, we merge more pull requests than ever, and the docs fall behind even faster. The information to catch this exists at review time: the diff says exactly what changed. Nothing connects it to the docs.
 
 ## What it does
 
