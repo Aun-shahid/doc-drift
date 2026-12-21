@@ -29,13 +29,13 @@ atlassian-forge, forge-ui-kit, forge-llm, confluence, jira, rovo, mcp, claude, t
 
 ## Image gallery
 
-Upload in this order from `brand/gallery/`. All are 1500x1000 (3:2).
+Upload in this order from `brand/gallery/`. All are 1500x1000 (3:2). Captions to paste:
 
-1. `1-doc-drift.png`: logo, tagline and a finding card
-2. `2-pr-comment.png`: the Doc Drift comment on a GitHub pull request
-3. `3-confluence-fix.png`: the stale badge and Apply fix in the Confluence byline
-4. `4-jira-panel.png`: the Doc Drift panel and comment on the Jira issue
-5. `5-rovo-agent.png`: the Rovo agent answering "Which docs are out of date?"
+1. `1-doc-drift.png`: Doc Drift checks every pull request against your Confluence docs and suggests the fix.
+2. `2-pr-comment.png`: Before you merge, Doc Drift comments on the PR with each Confluence sentence the change will make wrong, and what it should say instead.
+3. `3-confluence-fix.png`: After the merge, the page shows a stale badge. Click it to see each outdated sentence and fix it with one click.
+4. `4-jira-panel.png`: The Jira issue behind the change shows which docs it touched and how many fixes are left.
+5. `5-rovo-agent.png`: Ask the Doc Drift agent in Rovo which docs are out of date, and it lists every finding.
 
 ## Demo video
 
