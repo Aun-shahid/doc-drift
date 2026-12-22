@@ -179,7 +179,12 @@ export async function createPage(r: Requester, spaceId: string, title: string, s
   return { id: p.id, title: p.title, url: `${p._links?.base ?? ''}${p._links?.webui ?? ''}` };
 }
 
+/**
+ * All current spaces, personal ones last. No type filter: newer sites create
+ * spaces as "collaboration" or "knowledge_base" instead of "global".
+ */
 export async function listSpaces(r: Requester): Promise<Array<{ id: string; key: string; name: string }>> {
-  const data = await call<{ results: Array<{ id: string; key: string; name: string }> }>(r, route`/wiki/api/v2/spaces?limit=100&type=global`, undefined, 'Listing spaces');
-  return data.results.map(({ id, key, name }) => ({ id, key, name }));
+  const data = await call<{ results: Array<{ id: string; key: string; name: string; type?: string }> }>(r, route`/wiki/api/v2/spaces?limit=100&status=current`, undefined, 'Listing spaces');
+  const personalLast = (s: { type?: string }) => (s.type === 'personal' ? 1 : 0);
+  return [...data.results].sort((a, b) => personalLast(a) - personalLast(b)).map(({ id, key, name }) => ({ id, key, name }));
 }
