@@ -19,7 +19,7 @@ import {
 } from './backend/confluence';
 import { getIssueDrift } from './backend/jira';
 import { applyFix, dismissFinding, enqueueCheck, pageDrift, reportFor, runJob } from './backend/pipeline';
-import { getJob, getSettings, getWebhookSecret, recentJobs, rotateWebhookSecret, saveSettings, type Settings } from './backend/store';
+import { getJob, getSettings, getWebhookSecret, recentJobs, rotateWebhookSecret, samplePageIds, saveSettings, type Settings } from './backend/store';
 import { handleWebTrigger } from './backend/webtrigger';
 
 const SETTINGS_MODULE = 'docdrift-settings';
@@ -124,6 +124,7 @@ resolver.define('runCheck', async ({ context, payload }) => {
       url: sample ? DEMO_CHANGE.url : undefined,
       issueKeys: [],
       requestedBy: ctx.accountId,
+      extraPageIds: sample ? await samplePageIds() : undefined,
     },
     diff,
   );

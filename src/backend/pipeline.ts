@@ -9,6 +9,7 @@ import {
   asApp,
   getDriftState,
   getPage,
+  type PageRef,
   type Requester,
   saveDriftState,
   searchPages,
@@ -52,7 +53,10 @@ export async function runJob(jobId: string): Promise<void> {
     const files = parseUnifiedDiff((await getDiff(jobId)) ?? '');
     const terms = searchTerms(extractTerms(files));
     const cql = buildCql(terms.slice(0, 10), settings.spaceKeys);
-    const candidates = cql ? await searchPages(asApp(), cql, settings.maxPages) : [];
+    const found = cql ? await searchPages(asApp(), cql, settings.maxPages) : [];
+    // Pages search hasn't indexed yet (the sample pages right after they're created).
+    const extra = (job.change.extraPageIds ?? []).filter((id) => !found.some((p) => p.id === id));
+    const candidates: Array<PageRef & { extra?: boolean }> = [...found, ...extra.map((id) => ({ id, title: id, url: '', extra: true }))];
     const diffText = renderDiffForPrompt(files);
     const llm = forgeLlm(settings.model);
 
@@ -70,7 +74,8 @@ export async function runJob(jobId: string): Promise<void> {
         );
         if (findings.length) results[i] = { pageId: page.id, title: page.title, url: page.url || ref.url, findings };
       } catch (err) {
-        warnings.push(`${ref.title}: ${(err as Error).message}`);
+        // A remembered sample page may have been deleted since; that's not worth a warning.
+        if (!ref.extra) warnings.push(`${ref.title}: ${(err as Error).message}`);
       }
       checked++;
       await updateJob(jobId, { progress: `checked ${checked} of ${candidates.length} pages` });

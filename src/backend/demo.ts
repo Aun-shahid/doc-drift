@@ -2,6 +2,7 @@ import { route } from '@forge/api';
 import { DEMO_PAGES } from '../demo/content';
 import { emptyState } from '../core/state';
 import { createPage, deleteDocDriftComments, getDriftState, getPage, listSpaces, type Requester, saveDriftState, updatePageBody } from './confluence';
+import { rememberSamplePages } from './store';
 
 export interface SeedResult {
   created: string[];
@@ -9,12 +10,14 @@ export interface SeedResult {
   skipped: string[];
 }
 
-async function findPageId(r: Requester, spaceKey: string, title: string): Promise<string | undefined> {
-  const cql = `type = page AND space = "${spaceKey.replace(/"/g, '')}" AND title = "${title.replace(/"/g, '')}"`;
-  const res = await r.requestConfluence(route`/wiki/rest/api/search?cql=${cql}&limit=1`, { headers: { Accept: 'application/json' } });
+/** Looks the page up directly, not through search, so a page created a moment ago is still found. */
+async function findPageId(r: Requester, spaceId: string, title: string): Promise<string | undefined> {
+  const res = await r.requestConfluence(route`/wiki/api/v2/pages?space-id=${spaceId}&title=${title}&status=current&limit=25`, {
+    headers: { Accept: 'application/json' },
+  });
   if (!res.ok) return undefined;
-  const data = (await res.json()) as { results: Array<{ content?: { id: string } }> };
-  return data.results[0]?.content?.id;
+  const data = (await res.json()) as { results: Array<{ id: string; title: string }> };
+  return data.results.find((p) => p.title === title)?.id;
 }
 
 /**
@@ -25,14 +28,16 @@ export async function seedDemoPages(r: Requester, spaceKey: string, reset = fals
   const space = (await listSpaces(r)).find((s) => s.key === spaceKey);
   if (!space) throw new Error(`Space ${spaceKey} not found.`);
   const result: SeedResult = { created: [], reset: [], skipped: [] };
+  const ids: string[] = [];
 
   for (const demo of DEMO_PAGES) {
-    const existingId = await findPageId(r, spaceKey, demo.title);
+    const existingId = await findPageId(r, space.id, demo.title);
     if (!existingId) {
-      await createPage(r, space.id, demo.title, demo.storage);
+      ids.push((await createPage(r, space.id, demo.title, demo.storage)).id);
       result.created.push(demo.title);
       continue;
     }
+    ids.push(existingId);
     if (!reset) {
       result.skipped.push(demo.title);
       continue;
@@ -44,6 +49,7 @@ export async function seedDemoPages(r: Requester, spaceKey: string, reset = fals
     await deleteDocDriftComments(r, existingId);
     result.reset.push(demo.title);
   }
+  await rememberSamplePages(ids);
   return result;
 }
 

@@ -17,6 +17,8 @@ export interface ChangeMeta {
   issueKeys: string[];
   /** accountId for checks started from the UI, Rovo or MCP. Results are filtered to what they can see. */
   requestedBy?: string;
+  /** Pages to check even if search misses them. Used for the sample pages, which search may not have indexed yet. */
+  extraPageIds?: string[];
 }
 
 export interface Job {
@@ -93,6 +95,17 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   next.spaceKeys = next.spaceKeys.map((k) => k.trim()).filter(Boolean);
   await kvs.set('settings', next);
   return next;
+}
+
+const SAMPLE_PAGES_KEY = 'sample-pages';
+
+/** Remembers the sample pages so the sample run can check them before search has indexed them. */
+export async function rememberSamplePages(ids: string[]): Promise<void> {
+  await kvs.set(SAMPLE_PAGES_KEY, ids.slice(0, 10));
+}
+
+export async function samplePageIds(): Promise<string[]> {
+  return (await kvs.get<string[]>(SAMPLE_PAGES_KEY)) ?? [];
 }
 
 /** The shared secret the GitHub Action sends. Created on first use. */
